@@ -65,8 +65,19 @@ func ResourceEdgenextSslCertificate() *schema.Resource {
 				Type:        schema.TypeList,
 				Computed:    true,
 				Description: "List of bound domains",
-				Elem: &schema.Schema{
-					Type: schema.TypeString,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"domain_id": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "Domain ID",
+						},
+						"domain": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "Domain name",
+						},
+					},
 				},
 			},
 			"cert_start_time": {
@@ -143,7 +154,7 @@ func resourceSslCertificateRead(d *schema.ResourceData, m interface{}) error {
 	d.Set("cert_id", response.Data.CertID)
 	d.Set("cert_start_time", response.Data.CertStartTime)
 	d.Set("cert_expire_time", response.Data.CertExpireTime)
-	d.Set("bind_domains", response.Data.BindDomains)
+	d.Set("bind_domains", flattenSslCertificateBoundDomains(response.Data.BindDomains))
 
 	// Set certificate and key fields (use DiffSuppressFunc to handle format differences)
 	d.Set("certificate", response.Data.Certificate)

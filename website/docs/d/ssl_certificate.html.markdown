@@ -42,6 +42,8 @@ The following arguments are supported:
 In addition to all arguments above, the following attributes are exported:
 
 * `bind_domains` - List of bound domains
+  * `domain_id` - Domain ID
+  * `domain` - Domain name
 * `cert_expire_time` - Certificate end time
 * `cert_start_time` - Certificate start time
 * `certificate` - Certificate content

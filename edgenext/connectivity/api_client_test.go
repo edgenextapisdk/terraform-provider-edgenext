@@ -2,6 +2,7 @@ package connectivity
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -22,6 +23,60 @@ func TestNewAPIClient(t *testing.T) {
 
 	if client.client == nil {
 		t.Fatal("Expected resty client, got nil")
+	}
+}
+
+func TestNormalizeAPIEndpoint(t *testing.T) {
+	tests := []struct {
+		name      string
+		accessKey string
+		endpoint  string
+		want      string
+	}{
+		{
+			name:      "legacy token mode is unchanged",
+			accessKey: "legacy-access-key",
+			endpoint:  "https://openapi.edgenext.com",
+			want:      "https://openapi.edgenext.com",
+		},
+		{
+			name:      "AKSK gateway root gets CDN route",
+			accessKey: "ENAKtest",
+			endpoint:  "https://openapi.edgenext.com",
+			want:      "https://openapi.edgenext.com/cdn",
+		},
+		{
+			name:      "AKSK gateway root with trailing slash gets CDN route",
+			accessKey: "ENAKtest",
+			endpoint:  "https://openapi.edgenext.com/",
+			want:      "https://openapi.edgenext.com/cdn",
+		},
+		{
+			name:      "existing CDN route is unchanged",
+			accessKey: "ENAKtest",
+			endpoint:  "https://openapi.edgenext.com/cdn",
+			want:      "https://openapi.edgenext.com/cdn",
+		},
+		{
+			name:      "AKSK gateway gets CDN route regardless of host",
+			accessKey: "ENAKtest",
+			endpoint:  "https://cdn.api.edgenext.com",
+			want:      "https://cdn.api.edgenext.com/cdn",
+		},
+		{
+			name:      "AKSK local gateway gets CDN route",
+			accessKey: "ENAKtest",
+			endpoint:  "http://edgenext-openapi.console.prxcdn.com",
+			want:      "http://edgenext-openapi.console.prxcdn.com/cdn",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := normalizeAPIEndpoint(tt.accessKey, tt.endpoint); got != tt.want {
+				t.Fatalf("normalizeAPIEndpoint() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 
@@ -359,6 +414,124 @@ func TestAPIClientAuthenticationHeaders(t *testing.T) {
 
 	if !headersCaptured {
 		t.Error("Authentication headers were not properly set")
+	}
+}
+
+func TestAPIClientAKSKAuthenticationHeaders(t *testing.T) {
+	const (
+		accessKey = "ENAKtest-access-key"
+		secretKey = "test-secret-key"
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Authorization"); got != "Bearer "+accessKey {
+			t.Errorf("Unexpected Authorization header: %s", got)
+		}
+		if r.Header.Get("Edgenext-Timestamp") == "" {
+			t.Error("Expected Edgenext-Timestamp header")
+		}
+		if r.Header.Get("Signature") == "" {
+			t.Error("Expected Signature header")
+		}
+		if r.Header.Get("X-API-Key") != "" || r.Header.Get("X-API-Secret") != "" {
+			t.Error("AKSK requests must not use legacy X-API authentication headers")
+		}
+		if r.URL.Query().Get("token") != "" {
+			t.Error("AKSK requests must not send the secret key as a token")
+		}
+
+		timestamp := r.Header.Get("Edgenext-Timestamp")
+		expectedPayload := []byte(r.URL.Query().Encode())
+		if got, want := r.Header.Get("Signature"), buildExpectedSignature(secretKey, timestamp, expectedPayload); got != want {
+			t.Errorf("Unexpected Signature header, expected %s, got %s", want, got)
+		}
+
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"ok": true}`))
+	}))
+	defer server.Close()
+
+	client := NewAPIClient(accessKey, secretKey, server.URL)
+	var result map[string]interface{}
+	if err := client.GetWithQuery(context.Background(), "/test", map[string]string{"b": "2", "a": "1"}, &result); err != nil {
+		t.Fatalf("AKSK GET request failed: %v", err)
+	}
+}
+
+func TestAPIClientAKSKAuthenticationSignsJSONBody(t *testing.T) {
+	const (
+		accessKey = "ENAKtest-access-key"
+		secretKey = "test-secret-key"
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]string
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("Failed to decode request body: %v", err)
+		}
+		payload, err := json.Marshal(body)
+		if err != nil {
+			t.Fatalf("Failed to marshal request body: %v", err)
+		}
+
+		timestamp := r.Header.Get("Edgenext-Timestamp")
+		if got, want := r.Header.Get("Signature"), buildExpectedSignature(secretKey, timestamp, payload); got != want {
+			t.Errorf("Unexpected Signature header, expected %s, got %s", want, got)
+		}
+
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"ok": true}`))
+	}))
+	defer server.Close()
+
+	client := NewAPIClient(accessKey, secretKey, server.URL)
+	var result map[string]interface{}
+	if err := client.Post(context.Background(), "/test", map[string]string{"name": "test"}, &result); err != nil {
+		t.Fatalf("AKSK POST request failed: %v", err)
+	}
+}
+
+func TestAPIClientAKSKDeleteSignsEmptyPayload(t *testing.T) {
+	const (
+		accessKey = "ENAKtest-access-key"
+		secretKey = "test-secret-key"
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete {
+			t.Errorf("Expected DELETE method, got %s", r.Method)
+		}
+		if got := r.Header.Get("Authorization"); got != "Bearer "+accessKey {
+			t.Errorf("Unexpected Authorization header: %s", got)
+		}
+
+		timestamp := r.Header.Get("Edgenext-Timestamp")
+		if timestamp == "" {
+			t.Fatal("Expected Edgenext-Timestamp header")
+		}
+
+		var body map[string]interface{}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("Failed to decode request body: %v", err)
+		}
+		if got := body["cert_id"]; got != float64(123) {
+			t.Fatalf("Expected cert_id 123 in request body, got %#v", got)
+		}
+
+		if got, want := r.Header.Get("Signature"), buildExpectedSignature(secretKey, timestamp, []byte{}); got != want {
+			t.Errorf("Unexpected Signature header, expected %s, got %s", want, got)
+		}
+
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"ok": true}`))
+	}))
+	defer server.Close()
+
+	client := NewAPIClient(accessKey, secretKey, server.URL)
+	var result map[string]interface{}
+	err := client.DeleteWithBodyAndResult(context.Background(), "/test", map[string]interface{}{"cert_id": 123}, &result)
+	if err != nil {
+		t.Fatalf("AKSK DELETE request failed: %v", err)
 	}
 }
 

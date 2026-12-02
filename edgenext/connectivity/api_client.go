@@ -2,8 +2,11 @@ package connectivity
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/go-resty/resty/v2"
@@ -16,6 +19,9 @@ type APIClient struct {
 
 // NewAPIClient creates a new API client instance
 func NewAPIClient(accessKey, secretKey, endpoint string) *APIClient {
+	useAKSK := strings.HasPrefix(accessKey, "ENAK")
+	endpoint = normalizeAPIEndpoint(accessKey, endpoint)
+
 	client := resty.New().
 		SetBaseURL(endpoint).
 		SetTimeout(30*time.Second).
@@ -25,8 +31,19 @@ func NewAPIClient(accessKey, secretKey, endpoint string) *APIClient {
 		SetHeader("Content-Type", "application/json").
 		SetHeader("User-Agent", "terraform-provider-edgenext/1.0.0")
 
-	// Add authentication middleware
+	// Add authentication middleware.
 	client.OnBeforeRequest(func(c *resty.Client, req *resty.Request) error {
+		if useAKSK {
+			payload, err := apiRequestPayload(req)
+			if err != nil {
+				return fmt.Errorf("failed to prepare AKSK signature payload: %w", err)
+			}
+
+			timestamp, signature := signPayload(secretKey, payload)
+			req.SetHeaders(signedAuthHeaders(accessKey, timestamp, signature))
+			return nil
+		}
+
 		// Add API Key to request headers
 		if accessKey != "" {
 			req.SetHeader("X-API-Key", accessKey)
@@ -45,6 +62,52 @@ func NewAPIClient(accessKey, secretKey, endpoint string) *APIClient {
 	return &APIClient{
 		client: client,
 	}
+}
+
+// normalizeAPIEndpoint adds the service route used by the AKSK gateway. The
+// legacy CDN/SSL endpoints already include their API version and must remain
+// unchanged.
+func normalizeAPIEndpoint(accessKey, endpoint string) string {
+	if !strings.HasPrefix(accessKey, "ENAK") {
+		return endpoint
+	}
+
+	parsed, err := url.Parse(endpoint)
+	if err != nil {
+		return endpoint
+	}
+
+	if parsed.Path == "" || parsed.Path == "/" {
+		parsed.Path = "/cdn"
+		parsed.RawPath = ""
+	}
+
+	return parsed.String()
+}
+
+// apiRequestPayload returns the payload used by the AKSK signature. This
+// mirrors the ECS client: request bodies are JSON-marshaled, while requests
+// without a body sign their query parameters.
+func apiRequestPayload(req *resty.Request) ([]byte, error) {
+	if req.Method == http.MethodDelete {
+		return []byte{}, nil
+	}
+
+	if req.Body != nil {
+		return json.Marshal(req.Body)
+	}
+
+	parsedURL, err := url.Parse(req.URL)
+	if err != nil {
+		return nil, err
+	}
+
+	query := parsedURL.Query()
+	for key, values := range req.QueryParam {
+		query[key] = append(query[key], values...)
+	}
+
+	return []byte(query.Encode()), nil
 }
 
 // Get executes GET request

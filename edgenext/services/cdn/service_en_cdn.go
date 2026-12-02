@@ -65,6 +65,7 @@ type DomainCreateRequest struct {
 	Area   string                 `json:"area,omitempty"`
 	Type   string                 `json:"type"`
 	Config map[string]interface{} `json:"config"`
+	UserID *int                   `json:"user_id,omitempty"`
 }
 
 // DomainResponse domain response

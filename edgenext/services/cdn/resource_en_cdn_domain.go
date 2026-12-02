@@ -343,6 +343,18 @@ func ResourceEdgenextCdnDomainConfig() *schema.Resource {
 					"	- video_demand\n" +
 					"	- dynamic",
 			},
+			"user_id": {
+				Type:        schema.TypeInt,
+				Optional:    true,
+				ForceNew:    true,
+				Description: "User ID for special accounts. Required only when creating a CDN domain with an account that requires an explicit user ID.",
+				ValidateFunc: func(val interface{}, key string) (warns []string, errs []error) {
+					if val.(int) < 1 {
+						errs = append(errs, fmt.Errorf("%q must be greater than 0, got: %d", key, val.(int)))
+					}
+					return
+				},
+			},
 			"status": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -471,7 +483,7 @@ func ResourceEdgenextCdnDomainConfig() *schema.Resource {
 							Type:        schema.TypeList,
 							Optional:    true,
 							MaxItems:    1,
-							Description: "Shared cache",
+							Description: "Shared cache (Permission required)",
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"share_way": {
@@ -879,7 +891,7 @@ func ResourceEdgenextCdnDomainConfig() *schema.Resource {
 							Type:        schema.TypeList,
 							Optional:    true,
 							MaxItems:    1,
-							Description: "HTTP header control",
+							Description: "HTTP header control (Permission required)",
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"list": {
@@ -943,7 +955,7 @@ func ResourceEdgenextCdnDomainConfig() *schema.Resource {
 							Type:        schema.TypeList,
 							Optional:    true,
 							MaxItems:    1,
-							Description: "Origin read timeout",
+							Description: "Origin read timeout (Permission required)",
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"time": {
@@ -958,7 +970,7 @@ func ResourceEdgenextCdnDomainConfig() *schema.Resource {
 							Type:        schema.TypeList,
 							Optional:    true,
 							MaxItems:    1,
-							Description: "Origin connection timeout",
+							Description: "Origin connection timeout (Permission required)",
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"origin_connect_timeout": {
@@ -990,7 +1002,7 @@ func ResourceEdgenextCdnDomainConfig() *schema.Resource {
 						"speed_limit": {
 							Type:        schema.TypeList,
 							Optional:    true,
-							Description: "Speed limit",
+							Description: "Speed limit (Permission required)",
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"type": {
@@ -1048,7 +1060,7 @@ func ResourceEdgenextCdnDomainConfig() *schema.Resource {
 							Type:        schema.TypeList,
 							Optional:    true,
 							MaxItems:    1,
-							Description: "Rate limit",
+							Description: "Rate limit (Permission required)",
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"max_rate_count": {
@@ -1096,7 +1108,7 @@ func ResourceEdgenextCdnDomainConfig() *schema.Resource {
 							Type:        schema.TypeList,
 							Optional:    true,
 							MaxItems:    1,
-							Description: "Compress response",
+							Description: "Compress response (Permission required)",
 							Elem: &schema.Resource{
 								Schema: map[string]*schema.Schema{
 									"content_type": {
@@ -1155,6 +1167,10 @@ func resourceDomainConfigCreate(d *schema.ResourceData, m interface{}) error {
 		Area:   d.Get("area").(string),
 		Type:   d.Get("type").(string),
 		Config: domainConfig,
+	}
+	if userID, ok := d.GetOk("user_id"); ok {
+		id := userID.(int)
+		req.UserID = &id
 	}
 
 	log.Printf("[INFO] Creating CDN domain: %+v", req)

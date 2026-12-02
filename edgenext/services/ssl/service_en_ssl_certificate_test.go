@@ -39,7 +39,7 @@ func createMockServer() *httptest.Server {
 					Name:           req.Name,
 					Certificate:    req.Certificate,
 					Key:            req.Key,
-					BindDomains:    []string{"example.com"},
+					BindDomains:    []SslCertificateBoundDomain{{DomainID: "1001", Domain: "example.com"}},
 					CertStartTime:  "2024-01-01 00:00:00",
 					CertExpireTime: "2025-01-01 00:00:00",
 				},
@@ -68,11 +68,14 @@ func createMockServer() *httptest.Server {
 				response := SslCertificateResponse{
 					Code: 0,
 					Data: SslCertificateData{
-						CertID:         certID,
-						Name:           "test-certificate",
-						Certificate:    "-----BEGIN CERTIFICATE-----\nMII...\n-----END CERTIFICATE-----",
-						Key:            "-----BEGIN PRIVATE KEY-----\nMII...\n-----END PRIVATE KEY-----",
-						BindDomains:    []string{"example.com", "www.example.com"},
+						CertID:      certID,
+						Name:        "test-certificate",
+						Certificate: "-----BEGIN CERTIFICATE-----\nMII...\n-----END CERTIFICATE-----",
+						Key:         "-----BEGIN PRIVATE KEY-----\nMII...\n-----END PRIVATE KEY-----",
+						BindDomains: []SslCertificateBoundDomain{
+							{DomainID: "1001", Domain: "example.com"},
+							{DomainID: "1002", Domain: "www.example.com"},
+						},
 						CertStartTime:  "2024-01-01 00:00:00",
 						CertExpireTime: "2025-01-01 00:00:00",
 					},
@@ -179,6 +182,35 @@ func TestNewSslCertificateService(t *testing.T) {
 
 	if service.client != client {
 		t.Fatal("Expected service client to match input client")
+	}
+}
+
+func TestSslCertificateDataUnmarshalBindDomainsObject(t *testing.T) {
+	// Matches the real API shape: bind_domains is an array of objects.
+	payload := `{
+		"code": 0,
+		"data": {
+			"cert_id": "323091",
+			"name": "test-certificate",
+			"bind_domains": [
+				{"domain_id": "999999", "domain": "testingtesting.com"}
+			]
+		}
+	}`
+
+	var response SslCertificateResponse
+	if err := json.Unmarshal([]byte(payload), &response); err != nil {
+		t.Fatalf("Expected bind_domains object array to unmarshal, got: %v", err)
+	}
+
+	if len(response.Data.BindDomains) != 1 {
+		t.Fatalf("Expected 1 bound domain, got %d", len(response.Data.BindDomains))
+	}
+	if got := response.Data.BindDomains[0].DomainID; got != "999999" {
+		t.Fatalf("Expected domain_id 999999, got %q", got)
+	}
+	if got := response.Data.BindDomains[0].Domain; got != "testingtesting.com" {
+		t.Fatalf("Expected domain testingtesting.com, got %q", got)
 	}
 }
 

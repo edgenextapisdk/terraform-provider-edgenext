@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/edgenextapisdk/terraform-provider-edgenext/edgenext/connectivity"
@@ -53,6 +54,16 @@ func handleCreateDomain(w http.ResponseWriter, r *http.Request) {
 		response := DomainResponse{
 			Code: 1001,
 			Msg:  "Invalid domain format",
+		}
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(response)
+		return
+	}
+
+	if req.Domain == "channel.example.com" && (req.UserID == nil || *req.UserID != 12345) {
+		response := DomainResponse{
+			Code: 400221,
+			Msg:  "user_id is require",
 		}
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(response)
@@ -381,6 +392,53 @@ func TestCreateDomain(t *testing.T) {
 			t.Fatal("Expected error for invalid domain, got nil")
 		}
 	})
+
+	t.Run("ChannelMasterCreateWithUserID", func(t *testing.T) {
+		userID := 12345
+		req := DomainCreateRequest{
+			Domain: "channel.example.com",
+			Area:   "global",
+			Type:   "page",
+			Config: map[string]interface{}{},
+			UserID: &userID,
+		}
+
+		response, err := service.CreateDomain(req)
+		if err != nil {
+			t.Fatalf("Expected no error, got: %v", err)
+		}
+		if response.Code != 0 {
+			t.Fatalf("Expected response code 0, got: %d", response.Code)
+		}
+	})
+}
+
+func TestDomainCreateRequestUserIDOmitEmpty(t *testing.T) {
+	withoutUserID, err := json.Marshal(DomainCreateRequest{
+		Domain: "example.com",
+		Type:   "page",
+		Config: map[string]interface{}{},
+	})
+	if err != nil {
+		t.Fatalf("Failed to marshal request: %v", err)
+	}
+	if strings.Contains(string(withoutUserID), `"user_id"`) {
+		t.Fatalf("Expected user_id to be omitted, got: %s", withoutUserID)
+	}
+
+	userID := 12345
+	withUserID, err := json.Marshal(DomainCreateRequest{
+		Domain: "example.com",
+		Type:   "page",
+		Config: map[string]interface{}{},
+		UserID: &userID,
+	})
+	if err != nil {
+		t.Fatalf("Failed to marshal request: %v", err)
+	}
+	if !strings.Contains(string(withUserID), `"user_id":12345`) {
+		t.Fatalf("Expected user_id in request, got: %s", withUserID)
+	}
 }
 
 func TestGetDomain(t *testing.T) {

@@ -39,13 +39,31 @@ type SslCertificateResponse struct {
 
 // SslCertificateData SSL certificate data
 type SslCertificateData struct {
-	CertID         string   `json:"cert_id"`
-	Name           string   `json:"name"`             // Certificate name
-	Certificate    string   `json:"certificate"`      // Certificate content
-	Key            string   `json:"key"`              // Private key content
-	BindDomains    []string `json:"bind_domains"`     // Bound domains
-	CertStartTime  string   `json:"cert_start_time"`  // Certificate start time
-	CertExpireTime string   `json:"cert_expire_time"` // Certificate end time
+	CertID         string                      `json:"cert_id"`
+	Name           string                      `json:"name"`             // Certificate name
+	Certificate    string                      `json:"certificate"`      // Certificate content
+	Key            string                      `json:"key"`              // Private key content
+	BindDomains    []SslCertificateBoundDomain `json:"bind_domains"`     // Bound domains
+	CertStartTime  string                      `json:"cert_start_time"`  // Certificate start time
+	CertExpireTime string                      `json:"cert_expire_time"` // Certificate end time
+}
+
+// SslCertificateBoundDomain represents a bound domain returned by the detail API.
+type SslCertificateBoundDomain struct {
+	DomainID string `json:"domain_id"` // Domain ID
+	Domain   string `json:"domain"`    // Domain name
+}
+
+// flattenSslCertificateBoundDomains converts bound domain structs to a schema-friendly list.
+func flattenSslCertificateBoundDomains(domains []SslCertificateBoundDomain) []interface{} {
+	result := make([]interface{}, 0, len(domains))
+	for _, d := range domains {
+		result = append(result, map[string]interface{}{
+			"domain_id": d.DomainID,
+			"domain":    d.Domain,
+		})
+	}
+	return result
 }
 
 type SslCertificateDataV2 struct {

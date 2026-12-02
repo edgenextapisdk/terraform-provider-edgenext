@@ -28,8 +28,8 @@ func TestNewECSClient(t *testing.T) {
 
 func TestECSClientGet(t *testing.T) {
 	const (
-		accessKey = "ENAK160fb5102e1cf78477a6"
-		secretKey = "41544f054cccb05a64edb85405e3c7bd"
+		accessKey = "test-access-key"
+		secretKey = "test-secret-key"
 	)
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -61,8 +61,8 @@ func TestECSClientGet(t *testing.T) {
 	query := map[string]interface{}{
 		"start_time": "2023-10-23 12:00",
 		"end_time":   "2023-10-23 12:05",
-		"token":      "cdfee2bc43d63caeaa3b169ad31123123",
-		"domains":    "cdn.api.baishan.com",
+		"token":      "test-token",
+		"domains":    "test.example.com",
 	}
 
 	var result map[string]interface{}
@@ -74,8 +74,8 @@ func TestECSClientGet(t *testing.T) {
 
 func TestECSClientPost(t *testing.T) {
 	const (
-		accessKey = "ENAK160fb5102e1cf78477a6"
-		secretKey = "41544f054cccb05a64edb85405e3c7bd"
+		accessKey = "test-access-key"
+		secretKey = "test-secret-key"
 	)
 
 	requestBody := map[string]interface{}{
@@ -199,7 +199,7 @@ func TestECSClientPostGetEcsAggregateBandwidth(t *testing.T) {
 // TestECSClientPostGetEcsAggregateBandwidth_Integration calls the real OpenAPI (optional).
 // Run with:
 //
-//	EDGENEXT_ECS_ACCESS_KEY=... EDGENEXT_ECS_SECRET_KEY=... EDGENEXT_ECS_ENDPOINT=edgenext-openapi.console.prxcdn.com \
+//	EDGENEXT_ECS_ACCESS_KEY=... EDGENEXT_ECS_SECRET_KEY=... EDGENEXT_ECS_ENDPOINT=edgenext-openapi.example.com \
 //	  go test ./edgenext/connectivity -run TestECSClientPostGetEcsAggregateBandwidth_Integration -v
 //
 // Endpoint may be host only or full URL; http is assumed if no scheme is set.

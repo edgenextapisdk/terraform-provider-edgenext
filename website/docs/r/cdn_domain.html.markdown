@@ -20,6 +20,8 @@ resource "edgenext_cdn_domain" "example" {
   domain = "example.com"
   area   = "global"
   type   = "page"
+  # Required only for special accounts that need an explicit user ID.
+  user_id = 12345
 
   config {
     origin {
@@ -93,6 +95,7 @@ The following arguments are supported:
 	- mainland_china
 	- outside_mainland_china
 	- global
+* `user_id` - (Optional, Int, ForceNew) User ID for special accounts. Required only when creating a CDN domain with an account that requires an explicit user ID.
 
 The `config` object supports the following:
 
@@ -101,19 +104,19 @@ The `config` object supports the following:
 * `add_response_head` - (Optional, List) Add response headers
 * `cache_rule_list` - (Optional, List) New cache rules
 * `cache_rule` - (Optional, List) Cache rule list
-* `cache_share` - (Optional, List) Shared cache
-* `compress_response` - (Optional, List) Compress response
-* `connect_timeout` - (Optional, List) Origin connection timeout
+* `cache_share` - (Optional, List) Shared cache (Permission required)
+* `compress_response` - (Optional, List) Compress response (Permission required)
+* `connect_timeout` - (Optional, List) Origin connection timeout (Permission required)
 * `deny_url` - (Optional, List) Block illegal URLs
-* `head_control` - (Optional, List) HTTP header control
+* `head_control` - (Optional, List) HTTP header control (Permission required)
 * `https` - (Optional, List) HTTPS configuration
 * `ip_black_list` - (Optional, List) IP blacklist
 * `ip_white_list` - (Optional, List) IP whitelist
 * `origin_host` - (Optional, List) Origin HOST
-* `rate_limit` - (Optional, List) Rate limit
+* `rate_limit` - (Optional, List) Rate limit (Permission required)
 * `referer` - (Optional, List) Referer blacklist and whitelist
-* `speed_limit` - (Optional, List) Speed limit
-* `timeout` - (Optional, List) Origin read timeout
+* `speed_limit` - (Optional, List) Speed limit (Permission required)
+* `timeout` - (Optional, List) Origin read timeout (Permission required)
 
 The `add_back_source_head` object of `config` supports the following:
 

@@ -15,9 +15,24 @@ terraform {
 }
 
 provider "edgenext" {
-  access_key  = "your-edgenext-api-key-here"
-  secret_key   = "your-edgenext-api-secret-here"
-  endpoint = "your-edgenext-api-endpoint-here"
+  access_key = var.access_key
+  secret_key = var.secret_key
+  endpoint   = var.endpoint
+}
+
+variable "access_key" {
+  description = "EdgeNext Access Key"
+  type        = string
+}
+
+variable "secret_key" {
+  description = "EdgeNext Secret Key"
+  type        = string
+}
+
+variable "endpoint" {
+  description = "EdgeNext API endpoint"
+  type        = string
 }
 
 # =============================================================================
@@ -34,6 +49,8 @@ provider "edgenext" {
 #   domain = "example200.com"
 #   area   = "mainland_china"
 #   type   = "page"
+#   # Special accounts only when the API requires an explicit user ID.
+#   user_id = 1067
 
 #   config {
 #     origin {
@@ -145,12 +162,12 @@ provider "edgenext" {
 #       share_way = "inner_share"
 #     }
     
-#     rate_limit {
-#       max_rate_count = 1024
-#       # leading_flow_count = 1000
-#       # leading_flow_unit = "MB"
-#       # max_rate_unit = "MB"
-#     }
+#     # rate_limit {
+#     #   max_rate_count = 1024
+#     #   # leading_flow_count = 1000
+#     #   # leading_flow_unit = "MB"
+#     #   # max_rate_unit = "MB"
+#     # }
 
 #     # deny_url {
 #     #   urls = ["http://www.test.com/5.txt"]

@@ -48,8 +48,19 @@ func DataSourceEdgenextSslCertificate() *schema.Resource {
 				Type:        schema.TypeList,
 				Computed:    true,
 				Description: "List of bound domains",
-				Elem: &schema.Schema{
-					Type: schema.TypeString,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"domain_id": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "Domain ID",
+						},
+						"domain": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "Domain name",
+						},
+					},
 				},
 			},
 			"cert_start_time": {
@@ -92,7 +103,7 @@ func dataSourceSslCertificateRead(d *schema.ResourceData, m interface{}) error {
 	d.Set("name", foundCert.Name)
 	d.Set("certificate", foundCert.Certificate)
 	d.Set("key", foundCert.Key)
-	d.Set("associated_domains", foundCert.BindDomains)
+	d.Set("bind_domains", flattenSslCertificateBoundDomains(foundCert.BindDomains))
 	d.Set("cert_start_time", foundCert.CertStartTime)
 	d.Set("cert_expire_time", foundCert.CertExpireTime)
 
@@ -103,7 +114,7 @@ func dataSourceSslCertificateRead(d *schema.ResourceData, m interface{}) error {
 			"name":             foundCert.Name,
 			"certificate":      foundCert.Certificate,
 			"key":              foundCert.Key,
-			"bind_domains":     foundCert.BindDomains,
+			"bind_domains":     flattenSslCertificateBoundDomains(foundCert.BindDomains),
 			"cert_start_time":  foundCert.CertStartTime,
 			"cert_expire_time": foundCert.CertExpireTime,
 		}

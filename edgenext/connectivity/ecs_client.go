@@ -2,9 +2,6 @@ package connectivity
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -99,11 +96,7 @@ func (c *ECSClient) Post(ctx context.Context, path string, body interface{}, res
 }
 
 func (c *ECSClient) authHeaders(timestamp, signature string) map[string]string {
-	return map[string]string{
-		"Authorization":      fmt.Sprintf("Bearer %s", c.accessKey),
-		"Edgenext-Timestamp": timestamp,
-		"Signature":          signature,
-	}
+	return signedAuthHeaders(c.accessKey, timestamp, signature)
 }
 
 func (c *ECSClient) Region() string {
@@ -115,14 +108,7 @@ func (c *ECSClient) serviceName() string {
 }
 
 func (c *ECSClient) sign(payload []byte) (string, string) {
-	timestamp := fmt.Sprintf("%d", time.Now().Unix())
-	key := fmt.Sprintf("%s-%s", c.secretKey, timestamp)
-
-	expectedSignature := hmac.New(sha256.New, []byte(key))
-	expectedSignature.Write(payload)
-	signature := base64.StdEncoding.EncodeToString(expectedSignature.Sum(nil))
-
-	return timestamp, signature
+	return signPayload(c.secretKey, payload)
 }
 
 func setQueryParamsFromValues(data map[string]interface{}) url.Values {

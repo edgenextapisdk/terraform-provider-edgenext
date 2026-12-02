@@ -15,9 +15,24 @@ terraform {
 }
 
 provider "edgenext" {
-  access_key  = "your-edgenext-api-key-here"
-  secret_key  = "your-edgenext-api-secret-here"
-  endpoint    = "your-edgenext-api-endpoint-here"
+  access_key = var.access_key
+  secret_key = var.secret_key
+  endpoint   = var.endpoint
+}
+
+variable "access_key" {
+  description = "EdgeNext Access Key"
+  type        = string
+}
+
+variable "secret_key" {
+  description = "EdgeNext Secret Key"
+  type        = string
+}
+
+variable "endpoint" {
+  description = "EdgeNext API endpoint"
+  type        = string
 }
 
 # =============================================================================
@@ -30,11 +45,11 @@ provider "edgenext" {
 # }
 
 # 2. Main website SSL certificate
-resource "edgenext_ssl_certificate" "web_cert" {
-  name        = "example_cert"
-  certificate = file("${path.module}/files/www.barqplay.com.crt")
-  key         = file("${path.module}/files/www.barqplay.com.key")
-}
+# resource "edgenext_ssl_certificate" "web_cert" {
+#   name        = "example_cert"
+#   certificate = file("${path.module}/files/www.example.com.crt")
+#   key         = file("${path.module}/files/www.example.com.key")
+# }
 
 
 
@@ -49,10 +64,10 @@ resource "edgenext_ssl_certificate" "web_cert" {
 #   depends_on = [ edgenext_ssl_certificate.web_cert ]
 # }
 
-# # 2. Query all SSL certificates (page 1, 10 items per page)
-# data "edgenext_ssl_certificates" "all_certs_page1" {
+# 2. Query all SSL certificates (page 1, 10 items per page)
+# data "edgenext_ssl_certificates" "all_certs_page" {
 #   page_number = 1
 #   page_size   = 10
 
-#   depends_on = [ edgenext_ssl_certificate.web_cert ]
+#   # depends_on = [ edgenext_ssl_certificate.web_cert ]
 # }

@@ -9,6 +9,8 @@ resource "edgenext_cdn_domain" "example" {
   domain = "example.com"
   area   = "global"
   type   = "page"
+  # Required only for special accounts that need an explicit user ID.
+  user_id = 12345
   
   config {
     origin {
