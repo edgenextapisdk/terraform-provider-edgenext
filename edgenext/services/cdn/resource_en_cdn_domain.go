@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/edgenextapisdk/terraform-provider-edgenext/edgenext/connectivity"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -1147,6 +1148,57 @@ func ResourceEdgenextCdnDomainConfig() *schema.Resource {
 	}
 }
 
+const (
+	domainDeleteWaitTimeout  = 1 * time.Minute
+	domainDeleteWaitInterval = 3 * time.Second
+)
+
+// rollbackDomainCreation deletes a domain whose configuration failed to apply
+// and waits until the domain is no longer reported by the API.
+func rollbackDomainCreation(service *CdnService, domain string) error {
+	if err := service.DeleteDomain(domain); err != nil {
+		return fmt.Errorf("failed to delete domain %q: %w", domain, err)
+	}
+
+	return waitForDomainDeleted(service, domain, domainDeleteWaitTimeout, domainDeleteWaitInterval)
+}
+
+func waitForDomainDeleted(service *CdnService, domain string, timeout, interval time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	var lastErr error
+
+	for {
+		response, err := service.GetDomain(domain)
+		switch {
+		case err != nil:
+			lastErr = err
+		case response == nil || len(response.Data) == 0:
+			return nil
+		default:
+			remaining := false
+			for _, item := range response.Data {
+				if item.Domain == domain && !item.IsDeleted() {
+					remaining = true
+					break
+				}
+			}
+			if !remaining {
+				return nil
+			}
+			lastErr = nil
+		}
+
+		if time.Now().After(deadline) {
+			if lastErr != nil {
+				return fmt.Errorf("timed out waiting for domain %q to be deleted: %w", domain, lastErr)
+			}
+			return fmt.Errorf("timed out waiting for domain %q to be deleted", domain)
+		}
+
+		time.Sleep(interval)
+	}
+}
+
 func resourceDomainConfigCreate(d *schema.ResourceData, m interface{}) error {
 	client := m.(*connectivity.EdgeNextClient)
 	service := NewCdnService(client)
@@ -1185,8 +1237,9 @@ func resourceDomainConfigCreate(d *schema.ResourceData, m interface{}) error {
 	// Set all configuration items directly when creating
 	_, err = service.SetDomainConfig(domain, config)
 	if err != nil {
-		// Delete domain if configuration creation fails
-		_ = service.DeleteDomain(domain)
+		if rollbackErr := rollbackDomainCreation(service, domain); rollbackErr != nil {
+			return fmt.Errorf("failed to create domain configuration: %w (rollback failed: %v)", err, rollbackErr)
+		}
 		return fmt.Errorf("failed to create domain configuration: %w", err)
 	}
 
