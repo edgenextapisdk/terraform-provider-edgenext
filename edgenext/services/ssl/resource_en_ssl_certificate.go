@@ -5,24 +5,30 @@ import (
 	"log"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/edgenextapisdk/terraform-provider-edgenext/edgenext/connectivity"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // suppressCertificateFormatDiff suppresses certificate format differences
-// When comparing certificate content, ignore newline format differences (\n vs real newlines)
+// by comparing the normalized PEM content without whitespace.
 func suppressCertificateFormatDiff(k, old, new string, d *schema.ResourceData) bool {
-	// Normalize newlines: convert \n to real newlines
-	normalizedOld := strings.ReplaceAll(old, "\\n", "\n")
-	normalizedNew := strings.ReplaceAll(new, "\\n", "\n")
+	return normalizeCertificateContent(old) == normalizeCertificateContent(new)
+}
 
-	// Remove all whitespace characters for comparison
-	cleanOld := strings.ReplaceAll(strings.ReplaceAll(normalizedOld, "\n", ""), " ", "")
-	cleanNew := strings.ReplaceAll(strings.ReplaceAll(normalizedNew, "\n", ""), " ", "")
+func normalizeCertificateContent(value string) string {
+	// The API returns real newlines, while configuration may contain escaped
+	// newlines. Normalize both forms before removing whitespace.
+	value = strings.ReplaceAll(value, "\\r", "\r")
+	value = strings.ReplaceAll(value, "\\n", "\n")
 
-	// If content is the same (ignoring format), suppress the difference
-	return cleanOld == cleanNew
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, value)
 }
 
 func ResourceEdgenextSslCertificate() *schema.Resource {
@@ -44,16 +50,18 @@ func ResourceEdgenextSslCertificate() *schema.Resource {
 			},
 			"certificate": {
 				Type:             schema.TypeString,
-				Required:         true,
+				Optional:         true,
+				Computed:         true,
 				Sensitive:        true,
-				Description:      "SSL certificate content",
+				Description:      "SSL certificate content. Required when creating a certificate; computed when importing.",
 				DiffSuppressFunc: suppressCertificateFormatDiff,
 			},
 			"key": {
 				Type:             schema.TypeString,
-				Required:         true,
+				Optional:         true,
+				Computed:         true,
 				Sensitive:        true,
-				Description:      "SSL certificate private key content",
+				Description:      "SSL certificate private key content. Required when creating a certificate; computed when importing.",
 				DiffSuppressFunc: suppressCertificateFormatDiff,
 			},
 			"cert_id": {
@@ -101,6 +109,10 @@ func resourceSslCertificateCreate(d *schema.ResourceData, m interface{}) error {
 	certificate := d.Get("certificate").(string)
 	privateKey := d.Get("key").(string)
 	name := d.Get("name").(string)
+
+	if certificate == "" || privateKey == "" {
+		return fmt.Errorf("certificate and key are required when creating an SSL certificate")
+	}
 
 	log.Printf("[INFO] Creating SSL certificate: name=%s", name)
 

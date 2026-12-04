@@ -51,9 +51,9 @@ EOT
 
 The following arguments are supported:
 
-* `certificate` - (Required, String) SSL certificate content
-* `key` - (Required, String) SSL certificate private key content
 * `name` - (Required, String) SSL certificate name
+* `certificate` - (Optional, String) SSL certificate content. Required when creating a certificate; computed when importing.
+* `key` - (Optional, String) SSL certificate private key content. Required when creating a certificate; computed when importing.
 
 ## Attributes Reference
 
