@@ -2,7 +2,6 @@ package scdn
 
 import (
 	"encoding/json"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"testing"
@@ -50,7 +49,7 @@ func getTestConfig() *TestConfig {
 	}
 
 	// Read and parse config file
-	data, err := ioutil.ReadFile(configFile)
+	data, err := os.ReadFile(configFile)
 	if err != nil {
 		// If we can't read the file, return default config
 		return config

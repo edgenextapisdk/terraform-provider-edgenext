@@ -634,7 +634,9 @@ func resourceScdnCacheRuleUpdate(d *schema.ResourceData, m interface{}) error {
 		} else {
 			// No change - check if it exists in config
 			// If it exists in config but hasn't changed, use the current value
-			if exprVal, ok := d.GetOkExists("expr"); ok {
+			// GetOkExists is required here to distinguish an explicitly set
+			// empty string ("allow all") from an unset value; GetOk cannot.
+			if exprVal, ok := d.GetOkExists("expr"); ok { //nolint:staticcheck // intentional: zero-value distinction
 				exprStr = exprVal.(string)
 				exprExplicitlySet = true
 			}

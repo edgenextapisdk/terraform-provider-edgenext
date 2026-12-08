@@ -44,17 +44,18 @@ func ResourceEdgenextScdnNetworkSpeedConfig() *schema.Resource {
 		},
 
 		CustomizeDiff: func(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
-			// If it's a new resource (ID is empty), business_id and business_type must be provided
+			// If it's a new resource (ID is empty), business_id and business_type must be provided.
+			// A value referenced from another resource that is created in the same apply is
+			// "known after apply" at plan time; defer validation in that case.
 			if diff.Id() == "" {
 				vID, okID := diff.GetOk("business_id")
 				vType, okType := diff.GetOk("business_type")
-
-				if !okID || vID.(int) == 0 {
-					return fmt.Errorf("business_id is required for new resources")
-				}
-				if !okType || vType.(string) == "" {
-					return fmt.Errorf("business_type is required for new resources")
-				}
+				idValue, _ := vID.(int)
+				typeValue, _ := vType.(string)
+				return validateNetworkSpeedBusinessFields(
+					diff.NewValueKnown("business_id"), idValue, okID,
+					diff.NewValueKnown("business_type"), typeValue, okType,
+				)
 			}
 			return nil
 		},

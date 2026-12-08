@@ -71,8 +71,12 @@ func resourceDnsDomainRead(d *schema.ResourceData, m interface{}) error {
 		return fmt.Errorf("failed to get DNS domain info: %w", err)
 	}
 
-	d.Set("domain", info.Domain)
-	d.Set("status", strconv.Itoa(info.Status))
+	if err := d.Set("domain", info.Domain); err != nil {
+		return fmt.Errorf("failed to set domain: %w", err)
+	}
+	if err := d.Set("status", strconv.Itoa(info.Status)); err != nil {
+		return fmt.Errorf("failed to set status: %w", err)
+	}
 
 	return nil
 }

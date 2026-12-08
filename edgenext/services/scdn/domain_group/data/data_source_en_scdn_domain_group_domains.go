@@ -103,9 +103,15 @@ func dataSourceScdnDomainGroupDomainsRead(d *schema.ResourceData, m interface{})
 		})
 	}
 
-	d.Set("list", items)
-	d.Set("total", resp.Data.Total)
-	d.Set("ports", resp.Data.Ports)
+	if err := d.Set("list", items); err != nil {
+		return fmt.Errorf("failed to set list: %w", err)
+	}
+	if err := d.Set("total", resp.Data.Total); err != nil {
+		return fmt.Errorf("failed to set total: %w", err)
+	}
+	if err := d.Set("ports", resp.Data.Ports); err != nil {
+		return fmt.Errorf("failed to set ports: %w", err)
+	}
 	d.SetId(strconv.FormatInt(time.Now().UnixNano(), 10))
 
 	return nil

@@ -2,7 +2,6 @@ package sdns
 
 import (
 	"encoding/json"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"testing"
@@ -38,9 +37,9 @@ func getTestConfig() *TestConfig {
 	for {
 		path := filepath.Join(curr, configFile)
 		if _, err := os.Stat(path); err == nil {
-			data, err := ioutil.ReadFile(path)
+			data, err := os.ReadFile(path)
 			if err == nil {
-				json.Unmarshal(data, config)
+				_ = json.Unmarshal(data, config)
 				return config
 			}
 		}

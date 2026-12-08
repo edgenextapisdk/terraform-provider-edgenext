@@ -237,7 +237,11 @@ func resourceScdnSecurityProtectionDdosConfigDelete(d *schema.ResourceData, m in
 	log.Printf("[INFO] Resetting SCDN security protection DDoS config: business_id=%d", businessID)
 	_, err := service.UpdateDdosProtectionConfig(req)
 	if err != nil {
-		return fmt.Errorf("failed to reset DDoS protection config: %w", err)
+		if isIgnorableResetError(err) {
+			log.Printf("[WARN] SCDN security protection DDoS config already cleaned up with template, skipping reset error: %v", err)
+		} else {
+			return fmt.Errorf("failed to reset DDoS protection config: %w", err)
+		}
 	}
 
 	d.SetId("")

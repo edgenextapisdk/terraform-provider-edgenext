@@ -2,7 +2,6 @@ package domain_group
 
 import (
 	"encoding/json"
-	"io/ioutil"
 	"os"
 	"strconv"
 	"testing"
@@ -37,9 +36,9 @@ func getTestConfig() *TestConfig {
 
 	for _, path := range paths {
 		if _, err := os.Stat(path); err == nil {
-			data, err := ioutil.ReadFile(path)
+			data, err := os.ReadFile(path)
 			if err == nil {
-				json.Unmarshal(data, config)
+				_ = json.Unmarshal(data, config)
 				return config
 			}
 		}

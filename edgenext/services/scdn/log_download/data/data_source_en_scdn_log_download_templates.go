@@ -231,7 +231,9 @@ func dataSourceScdnLogDownloadTemplatesRead(d *schema.ResourceData, m interface{
 
 	// Set total - convert interface{} to string
 	totalStr := convertTotalToString(response.Data.Total)
-	d.Set("total", totalStr)
+	if err := d.Set("total", totalStr); err != nil {
+		return fmt.Errorf("failed to set total: %w", err)
+	}
 
 	// Set templates
 	templates := make([]map[string]interface{}, len(response.Data.List))
@@ -257,7 +259,9 @@ func dataSourceScdnLogDownloadTemplatesRead(d *schema.ResourceData, m interface{
 
 		templates[i] = templateMap
 	}
-	d.Set("templates", templates)
+	if err := d.Set("templates", templates); err != nil {
+		return fmt.Errorf("failed to set templates: %w", err)
+	}
 
 	// Set ID
 	d.SetId(fmt.Sprintf("log-download-templates-%d-%d", req.Page, req.PerPage))

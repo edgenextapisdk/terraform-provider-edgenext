@@ -251,7 +251,9 @@ func dataSourceScdnLogDownloadTasksRead(d *schema.ResourceData, m interface{}) e
 
 	// Set total - convert interface{} to string
 	totalStr := convertTotalToString(response.Data.Total)
-	d.Set("total", totalStr)
+	if err := d.Set("total", totalStr); err != nil {
+		return fmt.Errorf("failed to set total: %w", err)
+	}
 
 	// Set tasks
 	tasks := make([]map[string]interface{}, len(response.Data.List))
@@ -300,7 +302,9 @@ func dataSourceScdnLogDownloadTasksRead(d *schema.ResourceData, m interface{}) e
 
 		tasks[i] = taskMap
 	}
-	d.Set("tasks", tasks)
+	if err := d.Set("tasks", tasks); err != nil {
+		return fmt.Errorf("failed to set tasks: %w", err)
+	}
 
 	// Set ID
 	d.SetId(fmt.Sprintf("log-download-tasks-%d-%d", req.Page, req.PerPage))

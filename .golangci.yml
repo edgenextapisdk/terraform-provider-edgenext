@@ -13,7 +13,9 @@ linters:
 
 linters-settings:
   errcheck:
-    check-type-assertions: true
+    # Terraform Plugin SDK v2 passes the provider client via m.(*Client);
+    # checking 900+ such assertions adds noise without safety benefit.
+    check-type-assertions: false
 
 issues:
   exclude-rules:
@@ -21,3 +23,11 @@ issues:
     - path: _test\.go
       linters:
         - errcheck
+    # Only scdn and sdns are in scope for this provider's maintenance.
+    # Other modules are inherited legacy code and excluded from lint.
+    - path: edgenext/services/(cdn|ecs|eip|elb|oss|rds|ssl)/
+      linters: [errcheck, goimports, govet, ineffassign, staticcheck, gosimple]
+    - path: edgenext/helper/
+      linters: [errcheck, goimports, govet, ineffassign, staticcheck, gosimple]
+    - path: edgenext/connectivity/
+      linters: [errcheck, goimports, govet, ineffassign, staticcheck, gosimple]

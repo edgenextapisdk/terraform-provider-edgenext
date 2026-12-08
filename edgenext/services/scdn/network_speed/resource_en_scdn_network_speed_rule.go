@@ -286,12 +286,20 @@ func resourceScdnNetworkSpeedRuleCreate(d *schema.ResourceData, m interface{}) e
 	if err := d.Set("rule_id", ruleID); err != nil {
 		log.Printf("[WARN] Failed to set rule_id: %v", err)
 	}
-	d.Set("rule_id", ruleID)
+	if err := d.Set("rule_id", ruleID); err != nil {
+		return fmt.Errorf("failed to set rule_id: %w", err)
+	}
 
 	// Set other basic fields from creation response
-	d.Set("business_id", businessID)
-	d.Set("business_type", businessType)
-	d.Set("config_group", configGroup)
+	if err := d.Set("business_id", businessID); err != nil {
+		return fmt.Errorf("failed to set business_id: %w", err)
+	}
+	if err := d.Set("business_type", businessType); err != nil {
+		return fmt.Errorf("failed to set business_type: %w", err)
+	}
+	if err := d.Set("config_group", configGroup); err != nil {
+		return fmt.Errorf("failed to set config_group: %w", err)
+	}
 
 	// Try to read full details, but don't fail if rule is not immediately available
 	// This can happen due to API eventual consistency or transient errors like 521
@@ -389,7 +397,9 @@ func resourceScdnNetworkSpeedRuleRead(d *schema.ResourceData, m interface{}) err
 		log.Printf("[WARN] Failed to set rule_id: %v", err)
 	}
 	// Ensure rule_id is correctly set in state to avoid drift if missing from HCL
-	d.Set("rule_id", ruleID)
+	if err := d.Set("rule_id", ruleID); err != nil {
+		return fmt.Errorf("failed to set rule_id: %w", err)
+	}
 
 	// Set rule-specific fields
 	if foundRule.CustomPage != nil {

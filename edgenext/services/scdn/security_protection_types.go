@@ -448,7 +448,7 @@ type PreciseAccessControlPolicy struct {
 	From       string                   `json:"from,omitempty"`        // From source
 	Status     int                      `json:"status,omitempty"`      // Status
 	Remark     string                   `json:"remark,omitempty"`      // Remark
-	Type       string                   `json:"type,omitempty"`        // Policy type: plus
+	Type       string                   `json:"-"`                     // Legacy field; not serialized (RuleType maps to "type")
 	ID         int                      `json:"id,omitempty"`          // Policy ID
 	Sort       int                      `json:"sort,omitempty"`        // Sort order
 }

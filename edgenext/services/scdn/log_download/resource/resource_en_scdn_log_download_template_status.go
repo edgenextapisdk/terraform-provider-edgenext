@@ -83,8 +83,12 @@ func resourceScdnLogDownloadTemplateStatusRead(d *schema.ResourceData, m interfa
 	}
 
 	// Set fields
-	d.Set("template_id", template.TemplateID)
-	d.Set("status", template.Status)
+	if err := d.Set("template_id", template.TemplateID); err != nil {
+		return fmt.Errorf("failed to set template_id: %w", err)
+	}
+	if err := d.Set("status", template.Status); err != nil {
+		return fmt.Errorf("failed to set status: %w", err)
+	}
 
 	return nil
 }

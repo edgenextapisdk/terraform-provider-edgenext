@@ -117,8 +117,12 @@ func dataSourceScdnDomainGroupsRead(d *schema.ResourceData, m interface{}) error
 		})
 	}
 
-	d.Set("list", items)
-	d.Set("total", resp.Data.Total)
+	if err := d.Set("list", items); err != nil {
+		return fmt.Errorf("failed to set list: %w", err)
+	}
+	if err := d.Set("total", resp.Data.Total); err != nil {
+		return fmt.Errorf("failed to set total: %w", err)
+	}
 	d.SetId(strconv.FormatInt(time.Now().UnixNano(), 10))
 
 	return nil

@@ -226,7 +226,11 @@ func resourceScdnSecurityProtectionWafConfigDelete(d *schema.ResourceData, m int
 	log.Printf("[INFO] Resetting SCDN security protection WAF config: business_id=%d", businessID)
 	_, err := service.UpdateWafRuleConfig(req)
 	if err != nil {
-		return fmt.Errorf("failed to reset WAF rule config: %w", err)
+		if isIgnorableResetError(err) {
+			log.Printf("[WARN] SCDN security protection WAF config already cleaned up with template, skipping reset error: %v", err)
+		} else {
+			return fmt.Errorf("failed to reset WAF rule config: %w", err)
+		}
 	}
 
 	d.SetId("")

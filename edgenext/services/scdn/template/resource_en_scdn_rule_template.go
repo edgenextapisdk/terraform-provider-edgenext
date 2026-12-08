@@ -307,6 +307,10 @@ func resourceScdnRuleTemplateUpdate(d *schema.ResourceData, m interface{}) error
 	service := scdn.NewScdnService(client)
 
 	templateID, err := strconv.Atoi(d.Id())
+	if err != nil {
+		return fmt.Errorf("invalid template ID: %w", err)
+	}
+
 	// Check if there are any changes before making the update request
 	if d.HasChange("name") || d.HasChange("description") {
 		// Build update request - only include parameters that have changed

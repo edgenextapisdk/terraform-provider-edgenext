@@ -419,9 +419,13 @@ func resourceScdnDomainRead(d *schema.ResourceData, m interface{}) error {
 	}
 	currentExclusiveID := d.Get("exclusive_resource_id").(int)
 	if domainInfo.ExclusiveResourceID > 0 {
-		d.Set("exclusive_resource_id", domainInfo.ExclusiveResourceID)
+		if err := d.Set("exclusive_resource_id", domainInfo.ExclusiveResourceID); err != nil {
+			return fmt.Errorf("failed to set exclusive_resource_id: %w", err)
+		}
 	} else if strings.EqualFold(domainInfo.ProtectStatus, "exclusive") {
-		d.Set("exclusive_resource_id", 0)
+		if err := d.Set("exclusive_resource_id", 0); err != nil {
+			return fmt.Errorf("failed to set exclusive_resource_id: %w", err)
+		}
 	} else {
 		log.Printf("[DEBUG] API returned 0 and status is NOT exclusive (%s), keeping state value: %d", domainInfo.ProtectStatus, currentExclusiveID)
 		// Not calling d.Set preserves the current value in state

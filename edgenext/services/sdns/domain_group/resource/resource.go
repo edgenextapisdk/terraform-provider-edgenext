@@ -85,8 +85,12 @@ func resourceDnsGroupRead(d *schema.ResourceData, m interface{}) error {
 		return fmt.Errorf("failed to get DNS group info: %w", err)
 	}
 
-	d.Set("group_name", info.GroupName)
-	d.Set("remark", info.Remark)
+	if err := d.Set("group_name", info.GroupName); err != nil {
+		return fmt.Errorf("failed to set group_name: %w", err)
+	}
+	if err := d.Set("remark", info.Remark); err != nil {
+		return fmt.Errorf("failed to set remark: %w", err)
+	}
 
 	return nil
 }

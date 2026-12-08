@@ -158,11 +158,21 @@ func resourceScdnUserIpItemRead(d *schema.ResourceData, m interface{}) error {
 		return nil
 	}
 
-	d.Set("ip", targetItem.IP)
-	d.Set("remark", targetItem.Remark)
-	d.Set("user_ip_id", targetItem.UserIpId)
-	d.Set("format_created_at", targetItem.FormatCreatedAt)
-	d.Set("format_updated_at", targetItem.FormatUpdatedAt)
+	if err := d.Set("ip", targetItem.IP); err != nil {
+		return fmt.Errorf("failed to set ip: %w", err)
+	}
+	if err := d.Set("remark", targetItem.Remark); err != nil {
+		return fmt.Errorf("failed to set remark: %w", err)
+	}
+	if err := d.Set("user_ip_id", targetItem.UserIpId); err != nil {
+		return fmt.Errorf("failed to set user_ip_id: %w", err)
+	}
+	if err := d.Set("format_created_at", targetItem.FormatCreatedAt); err != nil {
+		return fmt.Errorf("failed to set format_created_at: %w", err)
+	}
+	if err := d.Set("format_updated_at", targetItem.FormatUpdatedAt); err != nil {
+		return fmt.Errorf("failed to set format_updated_at: %w", err)
+	}
 
 	return nil
 }
@@ -228,7 +238,9 @@ func resourceScdnUserIpItemImport(ctx context.Context, d *schema.ResourceData, m
 		return nil, fmt.Errorf("invalid user_ip_id: %s", parts[0])
 	}
 
-	d.Set("user_ip_id", userIpID)
+	if err := d.Set("user_ip_id", userIpID); err != nil {
+		return nil, fmt.Errorf("failed to set user_ip_id: %w", err)
+	}
 	d.SetId(parts[1])
 
 	return []*schema.ResourceData{d}, nil

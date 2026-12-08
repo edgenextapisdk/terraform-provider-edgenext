@@ -99,7 +99,9 @@ func dataSourceScdnLogDownloadFieldsRead(d *schema.ResourceData, m interface{}) 
 		configsList = append(configsList, configMap)
 	}
 
-	d.Set("configs", configsList)
+	if err := d.Set("configs", configsList); err != nil {
+		return fmt.Errorf("failed to set configs: %w", err)
+	}
 	d.SetId("log-download-fields")
 
 	// Save to file if specified

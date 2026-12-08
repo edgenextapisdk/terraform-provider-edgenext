@@ -103,10 +103,18 @@ func resourceScdnDomainGroupRead(d *schema.ResourceData, m interface{}) error {
 		return fmt.Errorf("failed to get domain group info: %w", err)
 	}
 
-	d.Set("group_name", groupInfo.GroupName)
-	d.Set("remark", groupInfo.Remark)
-	d.Set("created_at", groupInfo.CreatedAt)
-	d.Set("updated_at", groupInfo.UpdatedAt)
+	if err := d.Set("group_name", groupInfo.GroupName); err != nil {
+		return fmt.Errorf("failed to set group_name: %w", err)
+	}
+	if err := d.Set("remark", groupInfo.Remark); err != nil {
+		return fmt.Errorf("failed to set remark: %w", err)
+	}
+	if err := d.Set("created_at", groupInfo.CreatedAt); err != nil {
+		return fmt.Errorf("failed to set created_at: %w", err)
+	}
+	if err := d.Set("updated_at", groupInfo.UpdatedAt); err != nil {
+		return fmt.Errorf("failed to set updated_at: %w", err)
+	}
 
 	// Read bound domains
 	domainListReq := domain_group.DomainGroupDomainListRequest{
@@ -126,10 +134,14 @@ func resourceScdnDomainGroupRead(d *schema.ResourceData, m interface{}) error {
 		// If user configured domain_ids, we update state.
 		// If user configured domains, we update state.
 		if _, ok := d.GetOk("domain_ids"); ok {
-			d.Set("domain_ids", domainIDs)
+			if err := d.Set("domain_ids", domainIDs); err != nil {
+				return fmt.Errorf("failed to set domain_ids: %w", err)
+			}
 		}
 		if _, ok := d.GetOk("domains"); ok {
-			d.Set("domains", domains)
+			if err := d.Set("domains", domains); err != nil {
+				return fmt.Errorf("failed to set domains: %w", err)
+			}
 		}
 	}
 

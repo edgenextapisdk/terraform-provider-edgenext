@@ -133,14 +133,30 @@ func resourceDnsRecordRead(d *schema.ResourceData, m interface{}) error {
 		return nil
 	}
 
-	d.Set("name", foundRecord.Name)
-	d.Set("type", foundRecord.Type)
-	d.Set("view", foundRecord.View)
-	d.Set("value", foundRecord.Value)
-	d.Set("mx", foundRecord.MX)
-	d.Set("ttl", foundRecord.TTL)
-	d.Set("status", foundRecord.Status)
-	d.Set("remark", foundRecord.Remark)
+	if err := d.Set("name", foundRecord.Name); err != nil {
+		return fmt.Errorf("failed to set name: %w", err)
+	}
+	if err := d.Set("type", foundRecord.Type); err != nil {
+		return fmt.Errorf("failed to set type: %w", err)
+	}
+	if err := d.Set("view", foundRecord.View); err != nil {
+		return fmt.Errorf("failed to set view: %w", err)
+	}
+	if err := d.Set("value", foundRecord.Value); err != nil {
+		return fmt.Errorf("failed to set value: %w", err)
+	}
+	if err := d.Set("mx", foundRecord.MX); err != nil {
+		return fmt.Errorf("failed to set mx: %w", err)
+	}
+	if err := d.Set("ttl", foundRecord.TTL); err != nil {
+		return fmt.Errorf("failed to set ttl: %w", err)
+	}
+	if err := d.Set("status", foundRecord.Status); err != nil {
+		return fmt.Errorf("failed to set status: %w", err)
+	}
+	if err := d.Set("remark", foundRecord.Remark); err != nil {
+		return fmt.Errorf("failed to set remark: %w", err)
+	}
 
 	return nil
 }
